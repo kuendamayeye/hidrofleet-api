@@ -10,7 +10,7 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const port = Number(config.get<number>('port') ?? 4000);
   const corsOrigins = config.get<string[]>('corsOrigins') ?? [
-    'http://localhost:5173',
+    '*',
   ];
 
   app.setGlobalPrefix('api/v1');
