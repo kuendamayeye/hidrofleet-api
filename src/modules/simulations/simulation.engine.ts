@@ -417,6 +417,15 @@ export function calculateSimulation(input: SimulationInput): SimulationResult {
       label: 'Refuelling duration',
       value: `${vehicle.refuelDurationMin} min per stop`,
     },
+    ...(isHydrogen
+      ? [
+          { label: 'Electrolysis energy (planning)', value: `50–55 kWh/kg H₂ (system, excl. compression)`, note: 'Shahbaz working estimate; 15–20 L raw water/kg H₂ incl. purification/cooling.' },
+          { label: 'Compression/pre-cooling (planning)', value: `~3.5 kWh/kg compression + ~1.0 kWh/kg pre-cooling`, note: 'Ambient/pipeline to 350–700 bar; pre-cool to -40°C (T40). Not added to vehicle tank energy.' },
+          { label: 'Workbook baseline (595.3 km, 8 kg/100 km)', value: `47.624 kg H₂; min top-up 16.544 kg (31.08 kg tank, 0 reserve)`, note: 'Quibala split 332+269 km (601 km): 26.56 kg leg 1, 4.52 kg arrival, 21.52 kg leg 2, refill 17.0–20.0 kg depending on reserve.' },
+        ]
+      : [
+          { label: 'Diesel reference (workbook)', value: `210–240 L per loaded 595.3 km trip`, note: 'Kuenda estimate; scales with distance. Actual payload/consumption pending confirmation.' },
+        ]),
     {
       label: 'Diesel price',
       value: `${energy.dieselPriceAoaPerL.toLocaleString('en-US')} AOA/L`,

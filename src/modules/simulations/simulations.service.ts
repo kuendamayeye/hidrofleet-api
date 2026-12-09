@@ -102,7 +102,7 @@ export class SimulationsService {
         : number(vehicle.dieselConsumptionL100km, 33);
     const hydrogenConsumptionKg100km =
       powertrain === 'hydrogen'
-        ? number(vehicle.hydrogenConsumptionKg100km, 7.5)
+        ? number(vehicle.hydrogenConsumptionKg100km, 8.0)
         : 0;
 
     if (dieselConsumptionL100km <= 0 && hydrogenConsumptionKg100km <= 0) {
@@ -137,9 +137,9 @@ export class SimulationsService {
         dieselConsumptionL100km,
         hydrogenConsumptionKg100km,
         dieselTankL: number(vehicle.dieselTankL, 500),
-        hydrogenTankKg: number(vehicle.hydrogenTankKg, 45),
-        refuelDurationMin: number(vehicle.refuelDurationMin, 25),
-        maxRangeKm: number(vehicle.maxRangeKm, 500),
+        hydrogenTankKg: number(vehicle.hydrogenTankKg, 31.08),
+        refuelDurationMin: number(vehicle.refuelDurationMin, 30),
+        maxRangeKm: number(vehicle.maxRangeKm, 400),
         maintenanceCostPerKmAoa: number(vehicle.maintenanceCostPerKmAoa, 85),
       },
       cargo: {
@@ -188,7 +188,7 @@ export class SimulationsService {
         hydrogenPathway,
         dieselReferenceL100km: number(
           energy.dieselReferenceL100km,
-          dieselConsumptionL100km || 34.5,
+          dieselConsumptionL100km || 35.3,
         ),
       },
       costs: {

@@ -2,7 +2,8 @@ export default () => ({
   port: parseInt(process.env.PORT ?? '4000', 10),
   nodeEnv: process.env.NODE_ENV ?? 'development',
   corsOrigins: (
-    process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173'
+    process.env.CORS_ORIGINS ??
+    'http://localhost:5173,http://127.0.0.1:5173,https://*.vercel.app'
   )
     .split(',')
     .map((origin) => origin.trim())

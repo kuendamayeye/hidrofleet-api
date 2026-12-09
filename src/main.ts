@@ -14,8 +14,30 @@ async function bootstrap() {
   ];
 
   app.setGlobalPrefix('api/v1');
+  const demoMode = (config.get<boolean>('demoMode') ?? true) === true;
+  const allowOrigin = (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => {
+    if (!origin) return cb(null, true); // server-to-server / curl
+    // Demo deployment: allow browser origins (Vercel/Railway/local) to avoid CORS misconfig blocking the prototype.
+    if (demoMode || corsOrigins.includes('*')) return cb(null, true);
+    const ok = corsOrigins.some((allowed) => {
+      if (allowed === origin) return true;
+      // support wildcard like https://*.vercel.app
+      if (allowed.startsWith('https://*.') || allowed.startsWith('http://*.')) {
+        const suffix = allowed.replace(/^https?:\/\/\*/, ''); // .vercel.app
+        try {
+          const host = new URL(origin).host;
+          return host.endsWith(suffix) || host === suffix.slice(1);
+        } catch {
+          return false;
+        }
+      }
+      return false;
+    });
+    cb(null, ok);
+  };
+
   app.enableCors({
-    origin: corsOrigins.includes('*') ? true : corsOrigins,
+    origin: allowOrigin,
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
   });

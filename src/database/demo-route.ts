@@ -1,7 +1,8 @@
 /** Real OSRM road geometry for the Luanda Port -> Huambo demonstration route.
  * Retrieved from the public OSRM demo server and baked in so the prototype
  * remains functional without a live routing dependency.
- * Coordinates are [latitude, longitude]. Approx. 604.8 km road distance.
+ * Coordinates are [latitude, longitude]. OSRM road geometry is ~604.8 km;
+ * the workbook planning baseline uses 595.3 km (Kuenda reported route distance).
  */
 export const LUANDA_HUAMBO_GEOMETRY: [number, number][] = [
   [-8.78589, 13.23186], [-8.80258, 13.2223], [-8.81699, 13.23678], [-8.82942, 13.24762],
@@ -64,5 +65,6 @@ export const LUANDA_HUAMBO_GEOMETRY: [number, number][] = [
   [-12.75888, 15.74322], [-12.7762, 15.73916],
 ];
 
-export const LUANDA_HUAMBO_DISTANCE_KM = 604.8;
+export const LUANDA_HUAMBO_DISTANCE_KM = 595.3;
+export const LUANDA_HUAMBO_OSRM_DISTANCE_KM = 604.8;
 export const LUANDA_HUAMBO_DRIVE_HOURS = 9.7;

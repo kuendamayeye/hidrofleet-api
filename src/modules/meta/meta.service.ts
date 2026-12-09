@@ -148,6 +148,7 @@ export class MetaService {
       (query.routeId
         ? routes.find((item) => item.id === query.routeId)
         : undefined) ??
+      routes.find((item) => item.id === 'rte_luanda_huambo') ??
       routes.find((item) => item.source === 'demo') ??
       routes[0];
     if (!route) throw new NotFoundException('No routes available');
@@ -160,10 +161,11 @@ export class MetaService {
     const { diesel, hydrogen } = this.prices(organizationId);
     const isHydrogen = vehicle.energySource === 'hydrogen';
     const cargoWeightT = Math.min(
-      query.cargoWeightT ?? 30,
+      query.cargoWeightT ?? 24,
       vehicle.maxPayloadT,
     );
-    const defaultDiesel = 34.5;
+    // Workbook baseline: 210-240 L over 595.3 km => 35.28-40.32 L/100km (loaded). Use 35.3 as planning default.
+    const defaultDiesel = 35.3;
     const input: SimulationInput = {
       vehicle: {
         name: `${vehicle.manufacturer} ${vehicle.model}`,
@@ -171,11 +173,11 @@ export class MetaService {
         payloadCapacityT: vehicle.maxPayloadT,
         gvwT: vehicle.gcwT,
         dieselConsumptionL100km: isHydrogen ? 0 : vehicle.avgConsumption,
-        hydrogenConsumptionKg100km: isHydrogen ? vehicle.avgConsumption : 0,
+        hydrogenConsumptionKg100km: isHydrogen ? vehicle.avgConsumption : 8.0,
         dieselTankL: vehicle.tankUnit === 'L' ? vehicle.tankCapacity : 500,
-        hydrogenTankKg: vehicle.tankUnit === 'kg' ? vehicle.tankCapacity : 45,
-        refuelDurationMin: isHydrogen ? 35 : 25,
-        maxRangeKm: round((vehicle.tankCapacity / vehicle.avgConsumption) * 100, 0),
+        hydrogenTankKg: vehicle.tankUnit === 'kg' ? vehicle.tankCapacity : 31.08,
+        refuelDurationMin: isHydrogen ? 30 : 25,
+        maxRangeKm: round((vehicle.tankCapacity / Math.max(vehicle.avgConsumption, 0.1)) * 100, 0),
         maintenanceCostPerKmAoa: isHydrogen ? 70 : 95,
       },
       cargo: {
