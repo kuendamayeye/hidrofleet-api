@@ -30,8 +30,19 @@ export class DatabaseService implements OnModuleInit {
     if (existsSync(this.filePath)) {
       try {
         const parsed = JSON.parse(readFileSync(this.filePath, 'utf8')) as Database;
+        const loadedVersion = (parsed as any)?.meta?.version ?? 0;
+        const seed = buildSeedDatabase();
+        if (loadedVersion < (seed.meta.version ?? 0)) {
+          // Prototype: auto-refresh demo data when schema/seed version changes.
+          try { renameSync(this.filePath, `${this.filePath}.v${loadedVersion}-${Date.now()}.bak`); } catch { /* ignore */ }
+          this.data = seed;
+          this.persist();
+          this.logger.log(`Seed version changed (v${loadedVersion} -> v${seed.meta.version}); reseeded local demo database at ${this.filePath}`);
+          return;
+        }
         this.data = this.reconcile(parsed);
-        this.logger.log(`Loaded demo database from ${this.filePath}`);
+        this.persist(); // persist reconciled shape
+        this.logger.log(`Loaded local demo database from ${this.filePath}`);
         return;
       } catch (error) {
         this.logger.error(`Could not read ${this.filePath}: ${(error as Error).message}`);
@@ -49,7 +60,7 @@ export class DatabaseService implements OnModuleInit {
     }
     this.data = buildSeedDatabase();
     this.persist();
-    this.logger.log(`Seeded synthetic Angola demo database at ${this.filePath}`);
+    this.logger.log(`Seeded local demo database at ${this.filePath}`);
   }
 
   /** Adds any collection introduced after the file was first written. */

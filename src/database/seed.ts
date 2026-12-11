@@ -38,7 +38,7 @@ import {
 
 export const DEMO_ORG_ID = 'org_kwanza';
 export const DEMO_PASSWORD = 'Hydrofleet2026!';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 const now = (): string => new Date().toISOString();
 const passwordHash = (): string => bcrypt.hashSync(DEMO_PASSWORD, 10);
@@ -337,12 +337,16 @@ function buildVehicles(): Vehicle[] {
 
   return [
     v('veh_001', 'VH-001', 'LD-09-24-MN', 'Hyundai', 'XCIENT Fuel Cell', 2024, 'Heavy-duty articulated', 'hydrogen', 24, 42, 68400, 31.08, 'kg', 8.0, 'active', loc(11), 292_000_000, daysAgo(420), 'drv_01', 'Hyundai XCIENT Fuel Cell reference vehicle (WFEO hackathon). 7x350-bar tanks, 31.08 kg nominal storage. Planning consumption 8 kg/100 km (not measured on this route). Cargo capacity ~18–24 t; GVW up to 42 t.'),
+    v('veh_002', 'VH-002', 'LD-10-11-H2', 'Hyundai', 'XCIENT Fuel Cell', 2025, 'Heavy-duty articulated', 'hydrogen', 24, 42, 31200, 31.08, 'kg', 8.0, 'in_transit', loc(0), 295_000_000, daysAgo(180), 'drv_02', 'Second Hyundai XCIENT Fuel Cell (hydrogen). Same nominal tank 31.08 kg @350 bar; used for corridor hydrogen simulations.'),
+    v('veh_003', 'VD-001', 'LD-07-55-DL', 'Hyundai', 'XCIENT Diesel', 2023, 'Heavy-duty articulated', 'diesel', 24, 42, 128500, 600, 'L', 35.3, 'active', loc(8), 185_000_000, daysAgo(760), 'drv_03', 'Hyundai XCIENT diesel baseline truck for diesel-vs-hydrogen comparison. Workbook baseline 35.3 L/100km (210 L / 595.3 km loaded).'),
   ];
 }
 
 function buildDrivers(vehicles: Vehicle[]): Driver[] {
   const rows = [
     ['drv_01', 'DRV-001', 'José Kiala', 'DL-ANG-2019-0451', 'CE', 128, 168000, 'available', 4.8, 720],
+    ['drv_02', 'DRV-002', 'Maria Domingos', 'DL-ANG-2020-1128', 'CE', 96, 124500, 'on_trip', 4.7, 540],
+    ['drv_03', 'DRV-003', 'Paulo Ngunza', 'DL-ANG-2018-0833', 'CE', 164, 214300, 'available', 4.6, 980],
   ] as const;
   return rows.map((row, i) => ({
     id: row[0],
@@ -351,17 +355,16 @@ function buildDrivers(vehicles: Vehicle[]): Driver[] {
     fullName: row[2],
     licenseNumber: row[3],
     licenseCategory: row[4],
-    licenseExpiry:
-      i === 4 ? daysAgo(12) : i === 1 ? daysFromNow(21) : daysFromNow(300 + i * 30),
+    licenseExpiry: i === 1 ? daysFromNow(45) : daysFromNow(300 + i * 90),
     phone: `+244 92${i + 1} 45${i} ${String(120 + i * 7).padStart(3, '0')}`,
-    email: `${row[2].toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, '.')}@kwanza.ao`,
+    email: `${row[2].toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').replace(/\s+/g, '.')}@kwanza.ao`,
     vehicleId: vehicles.find((v) => v.assignedDriverId === row[0])?.id,
-    availability: row[7],
+    availability: row[7] as Driver['availability'],
     rating: row[8],
     totalTrips: row[5],
     totalKm: row[6],
     joinedAt: daysAgo(row[9]),
-    notes: i === 4 ? 'Driving licence renewal overdue — compliance follow-up required.' : undefined,
+    notes: i === 1 ? 'License due for renewal soon — schedule appointment.' : undefined,
   }));
 }
 
@@ -402,15 +405,17 @@ function buildStations(): EnergyStation[] {
   });
 
   return [
-    s('sta_01', 'Sonangol Port of Luanda', 'diesel', 'existing', -8.7865, 13.2325, 'Luanda', 120000, 'L', 30000, 265, '24 hours'),
-    s('sta_04', 'Sonangol Dondo', 'diesel', 'existing', -9.684, 14.434, 'Cuanza Norte', 45000, 'L', 12000, 270, '06:00–20:00'),
-    s('sta_05', 'Pumangol Quibala', 'diesel', 'existing', -10.734, 14.984, 'Cuanza Sul', 30000, 'L', 8000, 274, '06:00–20:00'),
-    s('sta_06', 'Sonangol Waku-Kungo', 'diesel', 'existing', -11.351, 15.121, 'Cuanza Sul', 35000, 'L', 9000, 276, '06:00–20:00'),
-    s('sta_07', 'Pumangol Alto Hama', 'diesel', 'existing', -12.217, 15.534, 'Huambo', 20000, 'L', 6000, 279, '07:00–19:00'),
-    s('sta_09', 'Sonangol Huambo', 'diesel', 'existing', -12.776, 15.739, 'Huambo', 60000, 'L', 16000, 270, '24 hours'),
-    s('sta_10', 'Luanda Green Hydrogen Hub', 'hydrogen', 'proposed', -8.8, 13.24, 'Luanda', 1200, 'kg', 600, 6200, 'Planned 24 hours', 'green', 'Pre-feasibility proposal only. Not an operational facility.'),
+    // Diesel stations: brand/location anchored to real stations observed on OSM/Google Maps where possible.
+    // Storage/capacity/price/hours are demo planning assumptions (not verified on the ground).
+    s('sta_01', 'Sonangol (Luanda port area)', 'diesel', 'existing', -8.7865, 13.2325, 'Luanda', 120000, 'L', 30000, 265, '24 hours', undefined, 'Real brand/location anchor (Luanda port area). Capacity/price/hours are demo assumptions; verify on ground.'),
+    s('sta_04', 'Sonangol Dondo', 'diesel', 'existing', -9.6815511, 14.4191481, 'Cuanza Norte', 45000, 'L', 12000, 270, '06:00–20:00', undefined, 'Location anchored to OSM (Sonangol, EN321, Dondo). Capacity/price/hours are demo assumptions; verify on ground.'),
+    s('sta_05', 'Pumangol Quibala', 'diesel', 'existing', -10.7523559, 14.9926886, 'Cuanza Sul', 30000, 'L', 8000, 274, '06:00–20:00', undefined, 'Location anchored to OSM (Pumangol, Quibala). Capacity/price/hours are demo assumptions; verify on ground.'),
+    s('sta_06', 'Sonangol Waku-Kungo', 'diesel', 'existing', -11.351, 15.121, 'Cuanza Sul', 35000, 'L', 9000, 276, '06:00–20:00', undefined, 'Brand/location anchor (Waku-Kungo). Capacity/price/hours are demo assumptions; verify on ground.'),
+    s('sta_07', 'Pumangol Alto Hama', 'diesel', 'existing', -12.217, 15.534, 'Huambo', 20000, 'L', 6000, 279, '07:00–19:00', undefined, 'Brand/location anchor (Alto Hama). Capacity/price/hours are demo assumptions; verify on ground.'),
+    s('sta_09', 'Sonangol Huambo (Canata/EN 260)', 'diesel', 'existing', -12.7602601, 15.7657910, 'Huambo', 60000, 'L', 16000, 270, '24 hours', undefined, 'Location anchored to OSM (Sonangol, EN 260, Canata, Huambo). Capacity/price/hours are demo assumptions; verify on ground.'),
+    s('sta_10', 'Luanda Green Hydrogen Hub', 'hydrogen', 'proposed', -8.8, 13.24, 'Luanda', 1200, 'kg', 600, 6200, 'Planned 24 hours', 'green', 'Pre-feasibility proposal only. Not an operational facility. Storage 1,200 kg / supply 600 kg/day (planning).'),
     s('sta_12', 'Quibala Hydrogen Corridor Stop', 'hydrogen', 'simulated', -10.73, 14.99, 'Cuanza Sul', 400, 'kg', 200, 6800, 'Simulated', 'green', 'Simulation-only refuelling assumption. Provisional split: 332 km Luanda–Quibala + 269 km Quibala–Huambo (601 km total). Full tank (31.08 kg) gives 4.52 kg at Quibala; minimum top-up 17.00 kg (R_dest=0) or 20.00 kg (R_dest=3 kg). Not operational.'),
-    s('sta_15', 'Huambo Agricultural Hydrogen Depot', 'hydrogen', 'proposed', -12.79, 15.76, 'Huambo', 900, 'kg', 450, 6400, 'Planned 06:00–21:00', 'green', 'Proposed agricultural logistics hub supply point. Not operational.'),
+    s('sta_15', 'Huambo Hydrogen Depot (agricultural logistics hub)', 'hydrogen', 'proposed', -12.79, 15.76, 'Huambo', 900, 'kg', 450, 6400, 'Planned 06:00–21:00', 'green', 'Proposed destination-end depot serving agricultural/central-highlands logistics. Not operational. Storage 900 kg / supply 450 kg/day (planning).'),
   ];
 }
 
@@ -493,29 +498,40 @@ function tripMetrics(
 }
 
 function buildTrips(vehicles: Vehicle[], drivers: Driver[], routes: Route[]): Trip[] {
-  const vehicle = vehicles[0];
-  const driver = drivers[0] ?? drivers[1];
+  const h2a = vehicles.find((v) => v.id === 'veh_001') ?? vehicles[0];
+  const h2b = vehicles.find((v) => v.id === 'veh_002') ?? vehicles[0];
+  const diesel = vehicles.find((v) => v.id === 'veh_003') ?? vehicles[0];
+  const d1 = drivers.find((d) => d.id === 'drv_01') ?? drivers[0];
+  const d2 = drivers.find((d) => d.id === 'drv_02') ?? drivers[0];
+  const d3 = drivers.find((d) => d.id === 'drv_03') ?? drivers[0];
   const trips: Trip[] = [];
   let counter = 1;
 
   const createTrip = (
     routeId: string,
     status: Trip['status'],
+    vehicle: Vehicle,
+    driver: Driver,
     opts: {
       hoursAgo?: number;
+      daysAgo?: number;
       returnJourney?: boolean;
       cargo?: string;
       cargoWeight?: number;
       emptyReturn?: boolean;
       notes?: string;
+      onTime?: boolean;
     } = {},
   ): Trip => {
-    const route = routes.find((r) => r.id === routeId)!;
+    const route = routes.find((r) => r.id === routeId) ?? routes[0];
     const cargoCategory = opts.cargo ?? 'General cargo';
     const cargoWeightT = opts.cargoWeight ?? 24;
     const returnJourney = opts.returnJourney ?? false;
     const base = new Date();
-    if (opts.hoursAgo !== undefined) {
+    if (opts.daysAgo !== undefined) {
+      base.setTime(base.getTime() - opts.daysAgo * 24 * 3600_000);
+      base.setUTCHours(7 + (counter % 5), 15 * (counter % 3), 0, 0);
+    } else if (opts.hoursAgo !== undefined) {
       base.setTime(base.getTime() - opts.hoursAgo * 3600_000);
     } else {
       base.setUTCHours(8, 0, 0, 0);
@@ -529,6 +545,9 @@ function buildTrips(vehicles: Vehicle[], drivers: Driver[], routes: Route[]): Tr
     });
     const completed = status === 'completed';
     const inTransit = ['in_transit', 'delayed'].includes(status);
+    const onTime = opts.onTime ?? (status !== 'delayed');
+    const actualDeparture = completed || inTransit ? addHours(plannedDeparture, 0.4) : undefined;
+    const actualArrival = completed ? addHours(plannedArrival, onTime ? 0.6 : 3.2) : undefined;
     const id = `trp_${String(counter++).padStart(3, '0')}`;
     return {
       id,
@@ -543,13 +562,13 @@ function buildTrips(vehicles: Vehicle[], drivers: Driver[], routes: Route[]): Tr
       cargoWeightT,
       plannedDeparture,
       plannedArrival,
-      actualDeparture: completed || inTransit ? addHours(plannedDeparture, 0.5) : undefined,
-      actualArrival: completed ? addHours(plannedArrival, 0.8) : undefined,
+      actualDeparture,
+      actualArrival,
       status,
       distanceKm: route.distanceKm,
       returnJourney,
       ...metrics,
-      onTime: completed ? true : true,
+      onTime,
       emptyReturn: opts.emptyReturn ?? false,
       notes: opts.notes,
       createdBy: 'usr_ops',
@@ -558,38 +577,34 @@ function buildTrips(vehicles: Vehicle[], drivers: Driver[], routes: Route[]): Tr
     };
   };
 
-  // 5 demo trips (doc/workflow-aligned): Luanda–Huambo corridor focus
+  // Demo trips (spread over last 90 days) covering diesel + hydrogen XCIENT trucks.
   trips.push(
-    createTrip('rte_luanda_huambo', 'completed', {
-      hoursAgo: 72,
-      cargo: 'Construction materials',
-      cargoWeight: 24,
-      notes: 'Baseline Luanda–Huambo delivery (doc reference corridor, 595.3 km).',
-    }),
-    createTrip('rte_luanda_huambo', 'in_transit', {
-      hoursAgo: 9,
-      cargo: 'Shipping containers',
-      cargoWeight: 24,
-      notes: 'In-transit Luanda Port to Huambo Distribution Warehouse (demo).',
-    }),
-    createTrip('rte_huambo_luanda', 'scheduled', {
-      returnJourney: false,
-      cargo: 'Agricultural produce',
-      cargoWeight: 20,
-      notes: 'Planned backhaul (Huambo → Luanda).',
-    }),
-    createTrip('rte_luanda_huambo', 'delayed', {
-      hoursAgo: 26,
-      cargo: 'Industrial equipment',
-      cargoWeight: 24,
-      notes: 'Delayed near Quibala (planned refuelling checkpoint).',
-    }),
-    createTrip('rte_luanda_huambo', 'scheduled', {
-      returnJourney: true,
-      cargo: 'General merchandise',
-      cargoWeight: 24,
-      notes: 'Scheduled round trip for hydrogen-vs-diesel simulation comparison.',
-    }),
+    // Current / recent
+    createTrip('rte_luanda_huambo', 'in_transit', h2b, d2, { hoursAgo: 9, cargo: 'Shipping containers', cargoWeight: 24, notes: 'In-transit Luanda Port to Huambo (Hydrogen XCIENT VH-002).' }),
+    createTrip('rte_luanda_huambo', 'delayed', diesel, d3, { hoursAgo: 26, cargo: 'Industrial equipment', cargoWeight: 24, onTime: false, notes: 'Delayed near Quibala (planned refuelling checkpoint).' }),
+    createTrip('rte_huambo_luanda', 'scheduled', h2a, d1, { returnJourney: false, cargo: 'Agricultural produce', cargoWeight: 20, notes: 'Planned backhaul (Huambo → Luanda) on hydrogen truck.' }),
+    createTrip('rte_luanda_huambo', 'scheduled', diesel, d3, { returnJourney: true, cargo: 'General merchandise', cargoWeight: 24, notes: 'Scheduled round trip (diesel baseline comparison).' }),
+    createTrip('rte_luanda_lobito', 'scheduled', diesel, d3, { cargo: 'Fuel products', cargoWeight: 22, notes: 'Scheduled Luanda–Lobito corridor run (diesel).' }),
+
+    // Completed (recent)
+    createTrip('rte_luanda_huambo', 'completed', h2a, d1, { daysAgo: 3, cargo: 'Construction materials', cargoWeight: 24, notes: 'Baseline Luanda–Huambo delivery (doc reference corridor, 595.3 km).' }),
+    createTrip('rte_luanda_huambo', 'completed', diesel, d3, { daysAgo: 6, cargo: 'Construction materials', cargoWeight: 24, notes: 'Diesel baseline delivery (same corridor, comparison data).' }),
+    createTrip('rte_huambo_luanda', 'completed', h2a, d1, { daysAgo: 10, cargo: 'Agricultural produce', cargoWeight: 20, notes: 'Hydrogen backhaul completed.' }),
+    createTrip('rte_luanda_lobito', 'completed', diesel, d3, { daysAgo: 14, cargo: 'Fuel products', cargoWeight: 22, notes: 'Diesel corridor delivery Luanda–Lobito.' }),
+    createTrip('rte_luanda_huambo', 'completed', h2b, d2, { daysAgo: 18, cargo: 'Shipping containers', cargoWeight: 24, notes: 'Hydrogen XCIENT completed delivery.' }),
+
+    // Completed (30-60 days) for trend charts
+    createTrip('rte_luanda_huambo', 'completed', diesel, d3, { daysAgo: 28, cargo: 'Industrial equipment', cargoWeight: 23, notes: 'Diesel run for monthly trend.' }),
+    createTrip('rte_huambo_luanda', 'completed', diesel, d3, { daysAgo: 35, cargo: 'Agricultural produce', cargoWeight: 21, returnJourney: false, notes: 'Diesel backhaul.' }),
+    createTrip('rte_luanda_huambo', 'completed', h2a, d1, { daysAgo: 42, cargo: 'General merchandise', cargoWeight: 24, notes: 'Hydrogen run (monthly trend).' }),
+    createTrip('rte_luanda_lobito', 'completed', diesel, d3, { daysAgo: 50, cargo: 'Fuel products', cargoWeight: 22, notes: 'Diesel Luanda–Lobito.' }),
+    createTrip('rte_luanda_huambo', 'completed', h2b, d2, { daysAgo: 58, cargo: 'Construction materials', cargoWeight: 24, notes: 'Hydrogen run (monthly trend).' }),
+
+    // Completed (60-90 days)
+    createTrip('rte_luanda_huambo', 'completed', diesel, d3, { daysAgo: 65, cargo: 'Industrial equipment', cargoWeight: 24, notes: 'Diesel baseline (older period).' }),
+    createTrip('rte_huambo_luanda', 'completed', diesel, d3, { daysAgo: 72, cargo: 'Agricultural produce', cargoWeight: 19, notes: 'Backhaul diesel.' }),
+    createTrip('rte_luanda_huambo', 'completed', h2a, d1, { daysAgo: 80, cargo: 'Shipping containers', cargoWeight: 24, notes: 'Hydrogen baseline (older period).' }),
+    createTrip('rte_luanda_lobito', 'completed', diesel, d3, { daysAgo: 88, cargo: 'Fuel products', cargoWeight: 21, notes: 'Diesel Luanda–Lobito (older period).' }),
   );
 
   return trips.sort(
@@ -657,6 +672,44 @@ function buildMaintenance(vehicles: Vehicle[]): MaintenanceRecord[] {
       provider: 'Hyundai Angola Certified Workshop',
       status: 'scheduled',
       downtimeHours: 10,
+    },
+    {
+      id: 'mnt_003',
+      vehicleId: 'veh_002',
+      type: 'inspection',
+      description: 'Hydrogen tank/valve inspection (XCIENT VH-002)',
+      scheduledDate: daysFromNow(14),
+      mileageKm: 31200,
+      costAoa: 760_000,
+      provider: 'Hyundai Angola Certified Workshop',
+      status: 'scheduled',
+      downtimeHours: 8,
+      notes: 'Pre-trip corridor readiness check.',
+    },
+    {
+      id: 'mnt_004',
+      vehicleId: 'veh_003',
+      type: 'preventive',
+      description: 'Engine oil, filters and brake inspection (diesel XCIENT)',
+      scheduledDate: daysAgo(5),
+      completedDate: daysAgo(4),
+      mileageKm: 128000,
+      costAoa: 420_000,
+      provider: 'Kwanza Service Bay',
+      status: 'completed',
+      downtimeHours: 6,
+    },
+    {
+      id: 'mnt_005',
+      vehicleId: 'veh_003',
+      type: 'corrective',
+      description: 'Tire replacement (rear axle) after corridor wear',
+      scheduledDate: daysFromNow(7),
+      mileageKm: 129500,
+      costAoa: 380_000,
+      provider: 'Kwanza Service Bay',
+      status: 'scheduled',
+      downtimeHours: 4,
     },
   ];
   return rows.map((row) => ({ ...row, organizationId: DEMO_ORG_ID }));
@@ -751,6 +804,10 @@ function buildSimulations(): { simulations: SimulationRecord[]; scenarios: Saved
   const dieselResult: SimulationResult = calculateSimulation(dieselInput);
   const h2Result: SimulationResult = calculateSimulation(h2Input);
   const createdAt = daysAgo(6);
+  const dieselOneWay: SimulationInput = { ...dieselInput, route: { ...dieselInput.route, returnJourney: false, trips: 1 } };
+  const dieselOneWayResult = calculateSimulation(dieselOneWay);
+  const h2Realistic: SimulationInput = { ...h2Input, conditions: { ...h2Input.conditions, roadCondition: 'moderate', traffic: 'medium', weather: 'rain' }, energy: { ...h2Input.energy, reservePct: 10 } };
+  const h2RealisticResult = calculateSimulation(h2Realistic);
   const simulations: SimulationRecord[] = [
     {
       id: 'sim_demo_diesel',
@@ -777,6 +834,30 @@ function buildSimulations(): { simulations: SimulationRecord[]; scenarios: Saved
       input: h2Input,
       result: h2Result,
       tags: ['hydrogen', 'Luanda–Huambo', 'doc', 'XCIENT'],
+    },
+    {
+      id: 'sim_demo_diesel_oneway',
+      organizationId: DEMO_ORG_ID,
+      name: 'Luanda–Huambo diesel one-way (24 t)',
+      description: 'One-way diesel run for operational planning and cost-per-leg comparison.',
+      createdBy: 'usr_energy',
+      createdAt: daysAgo(4),
+      updatedAt: daysAgo(4),
+      input: dieselOneWay,
+      result: dieselOneWayResult,
+      tags: ['diesel', 'one-way', 'Luanda–Huambo'],
+    },
+    {
+      id: 'sim_demo_hydrogen_realistic',
+      organizationId: DEMO_ORG_ID,
+      name: 'Luanda–Huambo hydrogen realistic (reserve 10%)',
+      description: 'Realistic conditions (moderate road/rain) with 10% reserve for planning sensitivity.',
+      createdBy: 'usr_energy',
+      createdAt: daysAgo(3),
+      updatedAt: daysAgo(3),
+      input: h2Realistic,
+      result: h2RealisticResult,
+      tags: ['hydrogen', 'realistic', 'sensitivity'],
     },
   ];
 
@@ -867,7 +948,7 @@ function buildNotifications(
     {
       id: 'ntf_002',
       organizationId: DEMO_ORG_ID,
-      severity: 'info',
+      severity: 'critical',
       category: 'operations',
       title: 'Trip delayed near Quibala',
       message:
@@ -888,6 +969,30 @@ function buildNotifications(
       createdAt: daysAgo(2, 7),
       read: false,
       link: '/maintenance',
+    },
+    {
+      id: 'ntf_004',
+      organizationId: DEMO_ORG_ID,
+      severity: 'warning',
+      category: 'compliance',
+      title: 'Driver license renewal due',
+      message:
+        `${drivers.find(d=>d.id==='drv_02')?.fullName ?? 'A driver'} has a license expiring soon. Schedule renewal to avoid compliance risk.`,
+      createdAt: daysAgo(3, 10),
+      read: false,
+      link: '/drivers',
+    },
+    {
+      id: 'ntf_005',
+      organizationId: DEMO_ORG_ID,
+      severity: 'success',
+      category: 'system',
+      title: 'Diesel baseline simulation saved',
+      message:
+        'Diesel vs hydrogen comparison is available for the Luanda–Huambo corridor (doc baseline).',
+      createdAt: daysAgo(5, 8),
+      read: true,
+      link: '/simulator',
     },
   ];
 }

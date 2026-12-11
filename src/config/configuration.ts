@@ -12,6 +12,4 @@ export default () => ({
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '12h',
   demoMode: (process.env.DEMO_MODE ?? 'true') !== 'false',
   osrmBaseUrl: process.env.OSRM_BASE_URL ?? 'https://router.project-osrm.org',
-  supabaseUrl: process.env.SUPABASE_URL ?? '',
-  supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
 });
